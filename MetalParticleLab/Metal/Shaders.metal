@@ -57,6 +57,13 @@ kernel void updateParticles(
 	* inverseDistance
 	* uniforms.interaction;
 
+	float2 tangent = float2(-direction.y, direction.x);
+	float2 swirlForce = tangent * inverseDistance
+	* uniforms.swirl
+	* abs(uniforms.interaction);
+
+	acceleration += swirlForce;
+
 	p.velocity += acceleration * dt;
 	p.velocity *= exp(-uniforms.damping * dt);
 	p.position += p.velocity * dt;
