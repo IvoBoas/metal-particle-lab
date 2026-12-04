@@ -6,8 +6,9 @@ final class Renderer: NSObject, MTKViewDelegate {
 	let renderPipeline: MTLRenderPipelineState
 	let computePipeline: MTLComputePipelineState
 
-	let particleCount: Int = 10_000
 	let particleBuffer: MTLBuffer
+	let particleCount: Int = 10_000
+	var uniforms = SimulationUniforms()
 
 	override init() {
 		guard
@@ -66,18 +67,21 @@ final class Renderer: NSObject, MTKViewDelegate {
 
 // MARK: Helpers
 private extension Renderer {
-	func updateParticles(commandBuffer: MTLCommandBuffer, deltaTime: Float) {
+	func updateParticles(
+		commandBuffer: MTLCommandBuffer,
+		deltaTime: Float
+	) {
 		guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return }
 
-		var dt = deltaTime
+		uniforms.deltaTime = deltaTime
+
 		encoder.setComputePipelineState(computePipeline)
 		encoder.setBuffer(particleBuffer, offset: 0, index: 0)
-		encoder.setBytes(&dt, length: MemoryLayout<Float>.stride, index: 1)
+		encoder.setBytes(&uniforms, length: MemoryLayout<SimulationUniforms>.stride, index: 1)
 
 		let gridSize = MTLSize(width: particleCount, height: 1, depth: 1)
-		let threadGroupSize = MTLSize(width: computePipeline.threadExecutionWidth, height: 1, depth: 1)
-		encoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadGroupSize)
-
+		let threadgroupSize = MTLSize(width: computePipeline.threadExecutionWidth, height: 1, depth: 1)
+		encoder.dispatchThreads(gridSize, threadsPerThreadgroup: threadgroupSize)
 		encoder.endEncoding()
 	}
 }

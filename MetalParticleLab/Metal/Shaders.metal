@@ -1,6 +1,17 @@
 #include <metal_stdlib>
 using namespace metal;
 
+struct SimulationUniforms {
+	float2 attractor;
+
+	float deltaTime;
+	float strength;
+	float damping;
+	float softening;
+	float swirl;
+	float interaction;
+};
+
 struct Particle {
 	float2 position;
 	float2 velocity;
@@ -24,35 +35,45 @@ vertex VertexOut vertexMain(
 	return out;
 }
 
-
 kernel void updateParticles(
 	device Particle* particles [[buffer(0)]],
-	constant float& deltaTime [[buffer(1)]],
+	constant SimulationUniforms& uniforms [[buffer(1)]],
 	uint id [[thread_position_in_grid]]
 ) {
-	Particle particle = particles[id];
+	Particle p = particles[id];
 
-	particle.position += particle.velocity * deltaTime;
+	float dt = uniforms.deltaTime;
 
-	// Horizontal collision
-	if (particle.position.x > 1.0) {
-		particle.position.x = 1.0;
-		particle.velocity.x *= -1.0;
-	} else if (particle.position.x < -1.0) {
-		particle.position.x = -1.0;
-		particle.velocity.x *= -1.0;
-	}
+	float2 direction = uniforms.attractor - p.position;
 
-	// Vertical collision
-	if (particle.position.y > 1.0) {
-		particle.position.y = 1.0;
-		particle.velocity.y *= -1.0;
-	} else if (particle.position.y < -1.0) {
-		particle.position.y = -1.0;
-		particle.velocity.y *= -1.0;
-	}
+	float distanceSquared = dot(direction, direction);
 
-	particles[id] = particle;
+	float softenedDistance = distanceSquared + uniforms.softening * uniforms.softening;
+	float inverseDistance = rsqrt(softenedDistance);
+
+	float2 acceleration = direction * uniforms.strength
+	* inverseDistance
+	* inverseDistance
+	* inverseDistance
+	* uniforms.interaction;
+
+	p.velocity += acceleration * dt;
+	p.velocity *= exp(-uniforms.damping * dt);
+	p.position += p.velocity * dt;
+
+	if (p.position.x > 1.0)
+		p.position.x = -1.0;
+
+	if (p.position.x < -1.0)
+		p.position.x = 1.0;
+
+	if (p.position.y > 1.0)
+		p.position.y = -1.0;
+
+	if (p.position.y < -1.0)
+		p.position.y = 1.0;
+
+	particles[id] = p;
 }
 
 fragment float4 fragmentMain() {
