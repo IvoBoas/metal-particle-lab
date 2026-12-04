@@ -7,8 +7,9 @@ struct MetalView: NSViewRepresentable {
 	}
 
 	func makeNSView(context: Context) -> MTKView {
-		let view = MTKView()
+		let view = InteractiveMetalView()
 
+		view.renderer = context.coordinator
 		view.device = context.coordinator.device
 		view.delegate = context.coordinator
 		view.preferredFramesPerSecond = 60
