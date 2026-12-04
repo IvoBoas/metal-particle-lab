@@ -20,17 +20,19 @@ struct Particle {
 struct VertexOut {
 	float4 position [[position]];
 	float pointSize [[point_size]];
+	float speed;
 };
 
 vertex VertexOut vertexMain(
 	const device Particle* particles [[buffer(0)]],
 	uint id [[vertex_id]]
 ) {
-	Particle particle = particles[id];
-
+	Particle p = particles[id];
 	VertexOut out;
-	out.position = float4(particle.position, 0.0, 1.0);
+
+	out.position = float4(p.position, 0.0, 1.0);
 	out.pointSize = 3.0;
+	out.speed = length(p.velocity);
 
 	return out;
 }
@@ -83,6 +85,12 @@ kernel void updateParticles(
 	particles[id] = p;
 }
 
-fragment float4 fragmentMain() {
-	return float4(0.2, 0.7, 1.0, 1.0);
+fragment float4 fragmentMain(VertexOut in [[stage_in]]) {
+	float t = clamp(in.speed / 2.0, 0.0, 1.0);
+
+	float3 cold = float3(0.1, 0.3, 0.9);
+	float3 hot = float3(1.0, 0.35, 0.05);
+	float3 color = mix(cold, hot, t);
+
+	return float4(color, 1.0);
 }
