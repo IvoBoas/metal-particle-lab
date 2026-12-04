@@ -1,4 +1,5 @@
 import MetalKit
+import QuartzCore
 
 final class Renderer: NSObject, MTKViewDelegate {
 	let device: MTLDevice
@@ -9,6 +10,7 @@ final class Renderer: NSObject, MTKViewDelegate {
 	let particleBuffer: MTLBuffer
 	let particleCount: Int = 10_000
 	var uniforms = SimulationUniforms()
+	var lastFrameTime = CACurrentMediaTime()
 
 	override init() {
 		guard
@@ -51,7 +53,11 @@ final class Renderer: NSObject, MTKViewDelegate {
 			return
 		}
 
-		updateParticles(commandBuffer: commandBuffer, deltaTime: 1.0 / 60.0)
+		let currentTime = CACurrentMediaTime()
+		let deltaTime = Float(min(currentTime - lastFrameTime, 1.0 / 30.0))
+		lastFrameTime = currentTime
+
+		updateParticles(commandBuffer: commandBuffer, deltaTime: deltaTime)
 
 		guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else { return }
 
